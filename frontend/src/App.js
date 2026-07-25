@@ -1,74 +1,73 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { ToastContainer, toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+
 import Login from './pages/Login';
 import Register from './pages/Register';
-import NetworkGraph from './components/NetworkGraph';
+import Dashboard from './pages/Dashboard';
 
 function App() {
-  const [view, setView] = useState('login');
-  const [token, setToken] = useState(localStorage.getItem('token') || '');
+  const [token, setToken] = useState(localStorage.getItem('token') || null);
+
+  useEffect(() => {
+    const savedToken = localStorage.getItem('token');
+    if (savedToken) {
+      setToken(savedToken);
+    }
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem('token');
-    setToken('');
-    alert('Logged out successfully!');
+    setToken(null);
+    toast.info("Logged out successfully.");
+  };
+
+  const handleSetToken = (t) => {
+    if (t) {
+      localStorage.setItem('token', t);
+      setToken(t);
+      toast.success("Login successful!");
+    } else {
+      localStorage.removeItem('token');
+      setToken(null);
+      toast.error("Authentication failed!");
+    }
   };
 
   return (
-    <div style={{ textAlign: 'center', fontFamily: 'Arial, sans-serif' }}>
-      <header style={{ padding: '15px', backgroundColor: '#282c34', color: 'white' }}>
-        <h1>🧪 Scientific Collaboration Network Analyzer</h1>
-        {token ? (
-          <button onClick={handleLogout} style={logoutBtnStyle}>
-            Logout
-          </button>
-        ) : (
-          <div>
-            <button 
-              onClick={() => setView('login')} 
-              style={{ ...navBtnStyle, fontWeight: view === 'login' ? 'bold' : 'normal' }}
-            >
-              Login
-            </button>
-            <button 
-              onClick={() => setView('register')} 
-              style={{ ...navBtnStyle, fontWeight: view === 'register' ? 'bold' : 'normal' }}
-            >
-              Register
-            </button>
-          </div>
-        )}
-      </header>
+    <Router>
+      <div className="App">
+        <ToastContainer position="top-right" autoClose={3000} theme="colored" />
+        
+        <Routes>
+          {/* Dashboard Route (Protected) */}
+          <Route 
+            path="/dashboard" 
+            element={token ? <Dashboard onLogout={handleLogout} /> : <Navigate to="/login" replace />} 
+          />
 
-      <main style={{ marginTop: '20px' }}>
-        {token ? (
-          <div>
-            <h2>🎉 Welcome to Analyzer Dashboard!</h2>
-            <NetworkGraph />
-          </div>
-        ) : (
-          view === 'login' ? <Login setToken={setToken} /> : <Register />
-        )}
-      </main>
-    </div>
+          {/* Login Route */}
+          <Route 
+            path="/login" 
+            element={!token ? <Login setToken={handleSetToken} /> : <Navigate to="/dashboard" replace />} 
+          />
+
+          {/* Register Route */}
+          <Route 
+            path="/register" 
+            element={!token ? <Register /> : <Navigate to="/dashboard" replace />} 
+          />
+
+          {/* Default Route */}
+          <Route 
+            path="*" 
+            element={<Navigate to={token ? "/dashboard" : "/login"} replace />} 
+          />
+        </Routes>
+      </div>
+    </Router>
   );
 }
-
-const navBtnStyle = {
-  margin: '0 5px',
-  padding: '8px 16px',
-  backgroundColor: '#61dafb',
-  border: 'none',
-  borderRadius: '4px',
-  cursor: 'pointer'
-};
-
-const logoutBtnStyle = {
-  padding: '8px 16px',
-  cursor: 'pointer',
-  backgroundColor: '#dc3545',
-  color: '#fff',
-  border: 'none',
-  borderRadius: '4px'
-};
 
 export default App;
